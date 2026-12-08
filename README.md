@@ -34,6 +34,54 @@ Some skills call scripts in a sibling skill through `../<skill>/`.
 For example, start-pr and whatsnext read the retriage queue.
 Install the whole set, or at least a whole plugin group.
 
+### When your organization blocks installs from repos
+
+Some organizations block plugin marketplaces and `npx skills add`, but allow skills on disk.
+In that case, get a copy you can review, then install it from local files.
+Nothing fetches from GitHub after the first step.
+
+1. Download a pinned snapshot, or clone through your internal mirror.
+   Pin a commit so that everyone reviews the same code:
+
+   ```
+   SHA=<commit to pin>
+   curl -L https://github.com/panyam/skills/archive/$SHA.tar.gz | tar xz
+   cd skills-$SHA
+   ```
+
+2. Review it. Each skill is plain markdown plus a few shell and Python scripts.
+   `grep -rl '^#!' skills/` lists the scripts.
+
+3. Install by copying, so the skills don't depend on where the snapshot sits:
+
+   ```
+   ./install.sh --copy                    # ~/.claude/skills and ~/.agents/skills
+   ./install.sh --copy cursor codex       # or pick agents
+   ./install.sh --copy --only start-pr,retriage,whatsnext
+   ```
+
+   To update, review a newer snapshot and rerun the same command.
+   `./install.sh --uninstall` with the same options removes the skills again.
+   Each copied skill has a `.panyam-skills` marker.
+   The script replaces or removes only marked dirs, so it never touches your own skill of the same name.
+
+To share them through one repo instead of each person's home dir, commit them into that repo.
+Agents load project skills from `.claude/skills/` and `.agents/skills/`:
+
+```
+./install.sh --copy --dest /path/to/your-repo/.claude/skills
+```
+
+Claude Code can also use the snapshot as a local plugin marketplace, so you keep the plugin groups:
+
+```
+/plugin marketplace add /path/to/skills-<sha>
+/plugin install pr-workflow@panyam-skills
+```
+
+An admin can still turn off local skills or local marketplaces in managed settings.
+Check your agent's policy before you rely on either path.
+
 ## Skills
 
 | Skill | What it does |

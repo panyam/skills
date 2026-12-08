@@ -51,8 +51,6 @@ Install the whole set, or at least a whole plugin group.
 | release | Notes, version bump, tag and GitHub Release |
 | dagbump | Cascade releases across dependent repos in order |
 | local-ci | Run a repo's GitHub CI through `make ci-<group>` locally |
-| init-devloop | Set up or review a [devloop](https://github.com/panyam/devloop) config |
-| design | Per-folder DESIGN.md docs and a repo MAP.md |
 | security-audit | Tool scans plus a threat-model review |
 
 Several skills follow one owner's conventions, such as the issue labels in `skills/retriage/CONVENTIONS.md`.

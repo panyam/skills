@@ -32,17 +32,15 @@
       "skills": [
         "./skills/release",
         "./skills/dagbump",
-        "./skills/local-ci",
-        "./skills/init-devloop"
+        "./skills/local-ci"
       ]
     },
     {
       "name": "repo-health",
-      "description": "Per-folder architecture docs, a security audit, and trimming bloated code comments.",
+      "description": "A security audit, and trimming bloated code comments.",
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/design",
         "./skills/security-audit",
         "./skills/comment-diet"
       ]

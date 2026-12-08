@@ -1,0 +1,51 @@
+{
+  "name": "panyam-skills",
+  "owner": {
+    "name": "panyam"
+  },
+  "metadata": {
+    "description": "Agent Skills for planning PRs, grooming issues, cutting releases and keeping repo docs current."
+  },
+  "plugins": [
+    {
+      "name": "pr-workflow",
+      "description": "Plan a PR, address review feedback, see it through to merge, groom the issue queue, and hand off between sessions.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/start-pr",
+        "./skills/address-pr-feedback",
+        "./skills/automerge",
+        "./skills/reviewer-guide",
+        "./skills/anchor-pr-files",
+        "./skills/ghissue",
+        "./skills/retriage",
+        "./skills/whatsnext",
+        "./skills/checkpoint"
+      ]
+    },
+    {
+      "name": "release",
+      "description": "Cut releases, cascade them across dependent repos, and run CI locally.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/release",
+        "./skills/dagbump",
+        "./skills/local-ci",
+        "./skills/init-devloop"
+      ]
+    },
+    {
+      "name": "repo-health",
+      "description": "Per-folder architecture docs, a security audit, and trimming bloated code comments.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/design",
+        "./skills/security-audit",
+        "./skills/comment-diet"
+      ]
+    }
+  ]
+}

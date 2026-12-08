@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""anchor_pr_files: turn plain file paths in a PR body's "## Reviewer's guide"
+section into PR-scoped diff-anchored markdown links.
+
+Usage:
+    anchor_pr_files                 # rewrite current branch's PR
+    anchor_pr_files 123             # rewrite PR #123
+    anchor_pr_files --print         # print path -> URL table
+    anchor_pr_files 123 --scaffold  # build the section from scratch
+
+Modes:
+    rewrite (default) — replace `path` and [path](PR-DIFF-URL) within the
+                        "## Reviewer's guide" section with diff anchors.
+                        Idempotent.
+    --print           — emit a markdown table to stdout, no PR mutation.
+    --scaffold        — build the section from the changed-file list (sorted
+                        by lines changed desc), insert into body, push.
+                        Refuses if the section already exists.
+
+GH token:
+    The ambient GH_TOKEN is used as-is, exactly like `gh`/`git`
+    (eg `GH_TOKEN=$MY_TOKEN anchor_pr_files`). An empty GH_TOKEN="" is valid —
+    gh then falls back to its own login/keyring (useful for org repos with their own login). The script
+    never injects a fallback token, so a stale token in the shell can't clobber
+    what you pass.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def sh(*args: str) -> str:
+    # Run with the ambient environment untouched: whatever GH_TOKEN the caller
+    # exports is used as-is, exactly like a normal `gh`/`git` invocation
+    # (eg `GH_TOKEN=$MY_TOKEN anchor_pr_files`). An empty GH_TOKEN="" is valid —
+    # gh then uses its own login/keyring, which is the working setup for org
+    # repos — so we must not inject a fallback token that would clobber it.
+    r = subprocess.run(args, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.stderr.write(f"command failed: {' '.join(args)}\n{r.stderr}")
+        sys.exit(1)
+    return r.stdout
+
+
+def diff_anchor(repo: str, pr: int, path: str) -> str:
+    h = hashlib.sha256(path.encode("utf-8")).hexdigest()
+    return f"https://github.com/{repo}/pull/{pr}/files#diff-{h}"
+
+
+def get_pr(arg) -> int:
+    if arg is not None:
+        return int(arg)
+    out = sh("gh", "pr", "view", "--json", "number", "--jq", ".number").strip()
+    if not out:
+        sys.stderr.write("no PR for current branch (and no PR# given)\n")
+        sys.exit(1)
+    return int(out)
+
+
+def get_repo() -> str:
+    return sh("gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip()
+
+
+def get_files(pr: int):
+    raw = sh("gh", "pr", "view", str(pr), "--json", "files")
+    files = json.loads(raw)["files"]
+    pairs = [(f["path"], f["additions"] + f["deletions"]) for f in files]
+    pairs.sort(key=lambda p: -p[1])
+    return pairs
+
+
+def get_body(pr: int) -> str:
+    return sh("gh", "pr", "view", str(pr), "--json", "body", "--jq", ".body")
+
+
+def push_body(pr: int, body: str) -> None:
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".md") as f:
+        f.write(body)
+        tmp = f.name
+    try:
+        sh("gh", "pr", "edit", str(pr), "--body-file", tmp)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+SECTION_RE = re.compile(r"^## Reviewer.s guide", re.MULTILINE)
+HEADING_RE = re.compile(r"^## ")
+
+
+def rewrite_section(body: str, url_map: dict) -> str:
+    lines = body.splitlines(keepends=True)
+    out = []
+    in_section = False
+    for line in lines:
+        if SECTION_RE.match(line):
+            in_section = True
+            out.append(line)
+            continue
+        if in_section and HEADING_RE.match(line):
+            in_section = False
+            out.append(line)
+            continue
+        if in_section:
+            for path, url in url_map.items():
+                if f"({url})" in line:
+                    continue
+                line = line.replace(f"`{path}`", f"[{path}]({url})")
+                line = line.replace(f"[{path}](PR-DIFF-URL)", f"[{path}]({url})")
+        out.append(line)
+    return "".join(out)
+
+
+def scaffold_section(files, repo: str, pr: int) -> str:
+    out = ["## Reviewer's guide",
+           "_Auto-generated; reorder and annotate as needed._"]
+    for i, (path, _lines) in enumerate(files, start=1):
+        url = diff_anchor(repo, pr, path)
+        out.append(f"{i}. [{path}]({url}) — <add note>")
+    return "\n".join(out) + "\n"
+
+
+def insert_scaffold(body: str, section: str) -> str:
+    lines = body.splitlines(keepends=True)
+    in_what = False
+    insert_at = None
+    for i, line in enumerate(lines):
+        if line.startswith("## What changes"):
+            in_what = True
+            continue
+        if in_what and HEADING_RE.match(line):
+            insert_at = i
+            break
+    if insert_at is None:
+        if in_what:
+            return body.rstrip() + "\n\n" + section
+        return section + "\n" + body
+    return "".join(lines[:insert_at]) + section + "\n" + "".join(lines[insert_at:])
+
+
+def cmd_print(repo: str, pr: int, files) -> None:
+    print("| Path | Lines | URL |")
+    print("|---|---|---|")
+    for path, lines in files:
+        print(f"| `{path}` | {lines} | {diff_anchor(repo, pr, path)} |")
+
+
+def cmd_rewrite(repo: str, pr: int, files) -> None:
+    body = get_body(pr)
+    if not SECTION_RE.search(body):
+        sys.stderr.write(
+            f"PR #{pr} has no '## Reviewer's guide' section. "
+            "Use --scaffold to create one.\n"
+        )
+        sys.exit(1)
+    url_map = {p: diff_anchor(repo, pr, p) for p, _ in files}
+    new_body = rewrite_section(body, url_map)
+    if new_body == body:
+        print("nothing to rewrite (already anchored or no path matched)")
+        return
+    push_body(pr, new_body)
+    print(f"updated PR #{pr}")
+
+
+def cmd_scaffold(repo: str, pr: int, files) -> None:
+    body = get_body(pr)
+    if SECTION_RE.search(body):
+        sys.stderr.write(
+            f"PR #{pr} already has a '## Reviewer's guide' section. "
+            "Use rewrite (default) instead.\n"
+        )
+        sys.exit(1)
+    section = scaffold_section(files, repo, pr)
+    new_body = insert_scaffold(body, section)
+    push_body(pr, new_body)
+    print(f"scaffolded section in PR #{pr}")
+
+
+def main():
+    p = argparse.ArgumentParser(description="Anchor PR files to diff URLs.")
+    p.add_argument("pr", nargs="?", help="PR number (default: current branch)")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--print", dest="print_only", action="store_true",
+                   help="Print path->URL table only; do not modify the PR.")
+    g.add_argument("--scaffold", action="store_true",
+                   help="Generate the Reviewer's guide section from scratch.")
+    args = p.parse_args()
+
+    pr = get_pr(args.pr)
+    repo = get_repo()
+    files = get_files(pr)
+    if not files:
+        sys.stderr.write(f"PR #{pr} has no changed files\n")
+        sys.exit(1)
+
+    if args.print_only:
+        cmd_print(repo, pr, files)
+    elif args.scaffold:
+        cmd_scaffold(repo, pr, files)
+    else:
+        cmd_rewrite(repo, pr, files)
+
+
+if __name__ == "__main__":
+    main()

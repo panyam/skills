@@ -6,6 +6,20 @@ Claude Code, Codex, Cursor, Copilot and other clients can read that format.
 
 ## Install
 
+The easy way is to ask your agent to do it. Paste this into Claude Code, Codex, Cursor or any other coding agent:
+
+```
+Install the agent skills from https://github.com/panyam/skills.
+Follow the steps in its INSTALL.md, and ask me before you choose anything.
+```
+
+[INSTALL.md](INSTALL.md) is written for the agent.
+It asks you which skills you want, and whether you want them for yourself or committed into the current repo.
+It also asks whether your organization blocks installs from GitHub.
+Then it installs the skills and checks that they work.
+
+The sections below cover doing it by hand.
+
 Claude Code, as a plugin marketplace:
 
 ```

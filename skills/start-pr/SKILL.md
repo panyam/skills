@@ -266,11 +266,17 @@ affected by
 
 ### Voice (applies to the PR body, the commit messages, and the plan)
 
-Before writing the body, load the **`ai-tell-sweep` skill**, if it is installed, and apply its
-**cadence tells** section. Without it, apply the tells listed below. PR text is where those concentrate hardest, because a description is mostly claims about
+Before writing the body, load the **`prose-pass` skill**, if it is installed, and follow its
+**Short forms** section. Write the title and body to a file, run its `gate.sh` on the file, fix
+every finding, then send it with `--body-file`. Without it, apply the tells listed below. PR text is where those concentrate hardest, because a description is mostly claims about
 a change, and the tells are all shapes for making a claim sound significant.
 
-Four to watch. None is caught by any word-list grep, and all four read as machine-written:
+Five to watch. None is caught by any word-list grep, and all five read as machine-written:
+
+- **Waiting.** "Workflows that run on `release: published` had no concurrency group." The reader
+  holds a six-word subject before the verb arrives. Put subject and verb first: "No workflow on
+  `release: published` had a concurrency group." The same goes for a long opener before the main
+  clause and for an aside between a subject and its verb.
 
 - **Negation-reversal.** "This is not a refactor. It is a rewrite of the placement path." Assert
   the positive and subordinate the correction: "This rewrites the placement path rather than
@@ -287,7 +293,7 @@ Plus the standing rules from the project's global instructions: no em-dashes, no
 hedges ("quite", "pretty", "fairly", "actually") are voice and stay.
 
 The ELI bullets and the Decision log carry the most risk, since both invite exactly the register
-that makes a change sound momentous. Say what changed and what it costs.
+that makes a change sound momentous. Say what changed and what it breaks or slows.
 
 ### Prerequisite knowledge
 

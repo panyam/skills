@@ -4,7 +4,7 @@ description: "Write or upgrade the Reviewer's guide section of an existing PR so
 argument-hint: "[pr#] (current branch's PR if omitted)"
 ---
 
-Follow the **PR description (review-ability)** section of `/start-pr` (`../start-pr/SKILL.md`) — same skeleton, same rule that file links must point to PR-scoped diffs, and the same **Voice** section (load `ai-tell-sweep` if it is installed, and apply its cadence tells). Voice matters more on an upgrade pass than at create time: you are merging new prose into text the author already wrote, and a register mismatch between the two halves is obvious to anyone reading top to bottom.
+Follow the **PR description (review-ability)** section of `/start-pr` (`../start-pr/SKILL.md`) — same skeleton, same rule that file links must point to PR-scoped diffs, and the same **Voice** section (load `prose-pass` if it is installed, and run its `gate.sh` on the new body). Voice matters more on an upgrade pass than at create time: you are merging new prose into text the author already wrote, and a register mismatch between the two halves is obvious to anyone reading top to bottom.
 
 Differences from start-pr's create-time invocation:
 

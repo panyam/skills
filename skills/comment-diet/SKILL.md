@@ -295,7 +295,7 @@ The target is how an engineer explains something to the person sitting next to t
 then stop. Concrete nouns over abstractions. Contractions are fine. A comparison earns its place when
 it names a consequence, not when it scores a point.
 
-**Composes with `ai-tell-sweep`'s cadence tells.** Those patterns are structural rather than lexical,
+**Composes with `prose-pass`'s cadence and waiting tells.** Those patterns are structural rather than lexical,
 so they are medium-independent and turn up in comments as readily as in prose. Load that skill
 alongside this one when a file's comments read wrong but nothing on any word list is present. Four
 worth naming here:
@@ -330,7 +330,7 @@ just read. Cut emphasis, keep facts.
 | Rule-of-three padding, three examples where one is enough | Keep the clearest one. |
 
 For the lexical layer (hype adjectives, corporate verbs, SEO openers, rhetorical reveals), the
-`ai-tell-sweep` skill, if it is installed, carries a maintained pattern library. Point agents at it rather than
+`prose-pass` skill, if it is installed, carries a maintained pattern library in `references/tells.md`. Point agents at it rather than
 restating it here, and keep any new pattern they find in that library so both skills inherit it.
 
 Two cautions specific to comments. **A fan-out agent gets no round trip**, so unlike an interactive

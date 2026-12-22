@@ -14,7 +14,7 @@ Read first:
 - the repo doc, in full
 - the Go/TS/Python definition of every type and function you show in code
 
-Budgets, checked by `python3 ~/.claude/skills/docsite-diet/audit.py <docsite-dir>`:
+Budgets, checked by `python3 ~/.claude/skills/docsite-diet/scripts/audit.py <docsite-dir>`:
 prose 30% or less, table cells of 12 words or fewer, paragraphs of 3 sentences or fewer, no ticket
 numbers, at least one diagram.
 
@@ -23,6 +23,8 @@ Steps:
 2. Write the page in the shape that style.md gives: overview diagram, overview table, items.
 3. Run `<site check command>`. Fix every failing snippet and broken link on your page.
 4. Run audit.py, and fix any breach on your page.
+5. Write each API name as inline code (`Runner.RunTurn`). On a site with API pages, the build links it,
+   and a name that doesn't exist fails the build.
 
 Report back:
 - words, prose % and diagrams, before and after

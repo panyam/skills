@@ -13,11 +13,11 @@ Follow these steps in order. Ask the user whenever a step says to ask, and don't
 
 ## 2. Pick the skills
 
-There are 14 skills, in three groups. The README's Skills table lists them.
+There are 15 skills, in three groups. The README's Skills table lists them.
 
 - `pr-workflow`: start-pr, address-pr-feedback, automerge, reviewer-guide, anchor-pr-files, ghissue, retriage, whatsnext, checkpoint
 - `release`: release, dagbump, local-ci
-- `repo-health`: security-audit, comment-diet
+- `repo-health`: security-audit, comment-diet, docsite-diet
 
 Show the user the groups and ask which ones they want. Default to all of them.
 start-pr, whatsnext, ghissue and checkpoint call scripts in `../retriage/`, so install retriage with any of those.

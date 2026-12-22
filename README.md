@@ -110,6 +110,7 @@ Check your agent's policy before you rely on either path.
 | whatsnext | Rank what to pick up next from roadmaps, issues and code |
 | checkpoint | Sync session learnings into docs and NEXTSTEPS.md |
 | comment-diet | Trim code comments to current behavior plus a ticket link |
+| docsite-diet | Hold docsite pages to prose budgets, with rule-shaped items and diagrams |
 | release | Notes, version bump, tag and GitHub Release |
 | dagbump | Cascade releases across dependent repos in order |
 | local-ci | Run a repo's GitHub CI through `make ci-<group>` locally |

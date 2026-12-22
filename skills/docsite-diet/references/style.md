@@ -64,6 +64,12 @@ each diagram in the rendered page.
 - A column that keeps growing ("everything that hooks in today") belongs in the repo doc. The site
   table names the kinds and shows two or three examples.
 
+## API names
+
+Write an API name as inline code: `Provider`, `think.Consensus`, `Runner.RunTurn`. Don't paraphrase
+it as "the provider seam". On a site with API pages, the build links every such span to its anchor.
+Qualify a name that more than one package exports.
+
 ## Code
 
 - Prefer a complete file that the site's snippet check compiles.

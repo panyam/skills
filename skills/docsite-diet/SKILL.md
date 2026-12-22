@@ -5,7 +5,7 @@ description: Audit a repo's docsite against prose and table budgets, split reade
 
 # docsite-diet
 
-Four modes over one docsite. Every mode starts by running `audit.py`.
+Four modes over one docsite. Every mode starts by running `scripts/audit.py`.
 
 | Mode | Edits | Unit | Ends with |
 |---|---|---|---|
@@ -36,12 +36,13 @@ count as prose.
 ## Running the audit
 
 ```
-python3 ~/.claude/skills/docsite-diet/audit.py <docsite-dir> [--drift] [--check] [--json]
+python3 ~/.claude/skills/docsite-diet/scripts/audit.py <docsite-dir> [--drift] [--check] [--json]
 ```
 
 The docsite dir holds `content/`. The script reads each wrapper's `source:` front matter, and any
 markdown under `content/`. `--drift` lists backticked identifiers on site pages that no longer appear
-anywhere in the repo's code. `--check` exits 1 on any breach, so `maintain` and CI can use it.
+anywhere in the repo's code. `--check` exits 1 on any breach, so `maintain` and CI can use it. A site
+with API pages has a stricter check: `autolink.py --check` (see API pages and links).
 
 Report the table, then name the causes in plain terms. Common causes:
 
@@ -59,13 +60,53 @@ repo.
 | Nav section | Source | Audience |
 |---|---|---|
 | Get started, Concepts, Guides | `<docsite>/pages/` or `<docsite>/content/*.md` | a reader learning the project |
-| Design docs, Packages, API | repo markdown, rendered as is, or generated | a maintainer or API user |
+| Packages | package READMEs, rendered as is | an API user |
+| Design docs | repo markdown, rendered as is, out of the nav once a site page covers it | a reader who wants the detail |
+| API | generated from source by `scripts/apiref` | anyone looking up a name |
 
 A site page links to its repo doc for detail. The repo doc keeps its history and tickets. Never delete
 maintainer content to slim a site page. Write a new site page instead.
 
+Once a topic has a site page, its design doc leaves the nav. The doc's page still builds, and the
+site page's "See also" links to it, so the sidebar never lists a topic twice.
+
+Package READMEs are reference docs, not design docs. Slim them in place: keep every option, flag and
+config field as a table, cut narration and history, and add diagrams.
+
 Moving a wrapper also means updating the nav file, the docsite README, and any template that
 hard-codes the old path.
+
+## API pages and links
+
+Two scripts give a Go docsite an API reference and link inline code to it. Copy both into the site's
+`scripts/` folder, since a CI build can't read `~/.claude/skills`.
+
+| Script | Runs | Does |
+|---|---|---|
+| `scripts/apiref/main.go` | before the build, `go run` | writes one markdown page per package, an anchor per symbol, and `symbols.json`; links names in doc comments |
+| `scripts/autolink.py` | after the build | links each inline `<code>` that matches a symbol; `--check` fails on a stale qualified name |
+
+```
+go run scripts/apiref/main.go -root <repo> -out gen/api -base /<site>/api/ -index gen/symbols.json \
+    [-wrappers content/api -src <docsite>/gen/api]      # s3gen wrappers, if the site needs them
+python3 scripts/autolink.py dist/<site> gen/symbols.json --site-prefix /<site> \
+    --prefer <root import path> [--ignore <page path>] [--check]
+```
+
+Wiring a site takes five steps:
+
+1. Run apiref before the build and autolink after it, in the build target and the exercise. Gitignore
+   `gen/` and any generated wrappers.
+2. Add an "API" nav entry that points at the generated index page.
+3. Mark package pages with `data-go-package="<import path>"` in the template. autolink then prefers
+   that package for an ambiguous name, and points the header's pkg.go.dev link at the API page.
+4. Style `a.apilink code` (a dotted underline), and give `a[id]` a `scroll-margin-top` the height of
+   any sticky header.
+5. Add `--ignore` for a page that is history, such as a roadmap that cites old names on purpose.
+
+apiref reads build constraints as linux/amd64 and skips `internal`, `testdata`, `examples`, `gen` and
+similar folders (`-skip`). Its first run usually finds stale names in the repo docs. Fix those in a
+commit of their own.
 
 ## Rewriting a page
 
@@ -91,7 +132,7 @@ A page is done only after all of these pass:
 
 - the site's own build and link or snippet check (`make docsite-exercise`, `make check`, or what the
   docsite README names)
-- `audit.py` shows no breach for the page
+- `scripts/audit.py` shows no breach for the page
 - a full-page screenshot of the built page, looked at. Serve `dist/` with a static server if the dev
   server misbehaves. Look for diagrams that render too tall or too small, a title shown twice (the
   template prints `title` and `description`, so the markdown needs no H1 or opening line that repeats
@@ -102,16 +143,20 @@ Report the before and after numbers: words, prose %, diagrams.
 
 ## maintain
 
-1. Run `audit.py --drift --check`.
+1. Run `scripts/audit.py --check`, and the site's exercise. On a site with API pages, the exercise
+   runs `autolink.py --check`. Use `audit.py --drift` only on a site without them.
 2. For each breach, fix the page if the fix is small. Otherwise list it with its cause.
 3. For each drifted identifier, find the rename in `git log -S<name>` and update the page.
-4. Check for a new repo doc with no site page, and for a site page whose repo doc changed a lot since
+4. Diff the site's vendored `apiref` and `autolink.py` against `scripts/` here. Bring a stale copy up
+   to date in the same PR.
+5. Check for a new repo doc with no site page, and for a site page whose repo doc changed a lot since
    the page last changed (`git log --since`). List both, and don't rewrite them unasked.
-5. Open one PR for the fixes. Otherwise report "no breaches".
+6. Open one PR for the fixes. Otherwise report "no breaches".
 
 ## Non-negotiables
 
-- Never edit a repo doc to meet a site budget. Write a site page.
+- Never cut a design doc to meet a site budget. Write a site page. Package READMEs are the exception
+  above, and they keep every option.
 - Never invent an API in an example. Read the type first.
 - Never drop a rule from a page silently. List each fact cut from the site page that the repo doc
   doesn't hold.

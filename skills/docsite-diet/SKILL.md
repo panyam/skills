@@ -42,7 +42,7 @@ python3 ~/.claude/skills/docsite-diet/scripts/audit.py <docsite-dir> [--drift] [
 The docsite dir holds `content/`. The script reads each wrapper's `source:` front matter, and any
 markdown under `content/`. `--drift` lists backticked identifiers on site pages that no longer appear
 anywhere in the repo's code. `--check` exits 1 on any breach, so `maintain` and CI can use it. A site
-with API pages has a stricter check: `autolink.py --check` (see API pages and links).
+with API pages has a stricter check: `goapi.Attach` reports stale names (see API pages and links).
 
 Report the table, then name the causes in plain terms. Common causes:
 
@@ -62,7 +62,7 @@ repo.
 | Get started, Concepts, Guides | `<docsite>/pages/` or `<docsite>/content/*.md` | a reader learning the project |
 | Packages | package READMEs, rendered as is | an API user |
 | Design docs | repo markdown, rendered as is, out of the nav once a site page covers it | a reader who wants the detail |
-| API | generated from source by `scripts/apiref` | anyone looking up a name |
+| API | generated from source by s3gen's `goapi` | anyone looking up a name |
 
 A site page links to its repo doc for detail. The repo doc keeps its history and tickets. Never delete
 maintainer content to slim a site page. Write a new site page instead.
@@ -78,35 +78,30 @@ hard-codes the old path.
 
 ## API pages and links
 
-Two scripts give a Go docsite an API reference and link inline code to it. Copy both into the site's
-`scripts/` folder, since a CI build can't read `~/.claude/skills`.
+s3gen's `goapi` package gives a Go docsite an API reference and links inline code to it, from
+s3gen v0.1.18 on. Its guide is s3gen's `docs/10-go-api-pages.md`. chakra (`docs/site/apiref.go`) and
+goapplib (`docsite/apiref.go`) show the two layouts.
 
-| Script | Runs | Does |
+| Call | When | Does |
 |---|---|---|
-| `scripts/apiref/main.go` | before the build, `go run` | writes one markdown page per package, an anchor per symbol, and `symbols.json`; links names in doc comments |
-| `scripts/autolink.py` | after the build | links each inline `<code>` that matches a symbol; `--check` fails on a stale qualified name |
-
-```
-go run scripts/apiref/main.go -root <repo> -out gen/api -base /<site>/api/ -index gen/symbols.json \
-    [-wrappers content/api -src <docsite>/gen/api]      # s3gen wrappers, if the site needs them
-python3 scripts/autolink.py dist/<site> gen/symbols.json --site-prefix /<site> \
-    --prefer <root import path> [--ignore <page path>] [--check]
-```
+| `goapi.Load` | once, before the build | reads the packages; labels each build variant; names imports with `go list` |
+| `ix.HTML(path, opts)` | in a template function | one package's API, with doc-comment and guide links |
+| `goapi.Attach(site, ix, opts)` | end of each build | links inline `<code>` that names a symbol; reports stale names |
 
 Wiring a site takes five steps:
 
-1. Run apiref before the build and autolink after it, in the build target and the exercise. Gitignore
-   `gen/` and any generated wrappers.
-2. Add an "API" nav entry that points at the generated index page.
-3. Mark package pages with `data-go-package="<import path>"` in the template. autolink then prefers
-   that package for an ambiguous name, and points the header's pkg.go.dev link at the API page.
-4. Style `a.apilink code` (a dotted underline), and give `a[id]` a `scroll-margin-top` the height of
-   any sticky header.
-5. Add `--ignore` for a page that is history, such as a roadmap that cites old names on purpose.
+1. Raise the site's s3gen to v0.1.18 or later. Load the index once, and register an `apiref`
+   template function that returns `ix.HTML`.
+2. Pick a layout. `PagePerPackage` needs a wrapper page per package, which the site can write at
+   startup. `SinglePage` puts every package on one page, each in an `{{ apiref "<dir>" }}` section.
+3. Call `goapi.Attach` before the build, and fail the site's check on `Report.Stale`.
+4. Mark package pages with `data-go-package="<import path>"` in the template, so an ambiguous name
+   prefers that package. Point the page's API link at `ix.PageURL`.
+5. Style `a.apilink code` (a dotted underline) and `.apiref-tag`, and give `a[id]` a
+   `scroll-margin-top` the height of any sticky header.
 
-apiref reads build constraints as linux/amd64 and skips `internal`, `testdata`, `examples`, `gen` and
-similar folders (`-skip`). Its first run usually finds stale names in the repo docs. Fix those in a
-commit of their own.
+The first run usually finds stale names in the repo docs, and pages that list a package but never
+render it. Fix those in a commit of their own.
 
 ## Rewriting a page
 
@@ -144,11 +139,10 @@ Report the before and after numbers: words, prose %, diagrams.
 ## maintain
 
 1. Run `scripts/audit.py --check`, and the site's exercise. On a site with API pages, the exercise
-   runs `autolink.py --check`. Use `audit.py --drift` only on a site without them.
+   fails on a stale name. Use `audit.py --drift` only on a site without them.
 2. For each breach, fix the page if the fix is small. Otherwise list it with its cause.
 3. For each drifted identifier, find the rename in `git log -S<name>` and update the page.
-4. Diff the site's vendored `apiref` and `autolink.py` against `scripts/` here. Bring a stale copy up
-   to date in the same PR.
+4. Check that the site's s3gen is the latest tag, and raise it in the same PR if not.
 5. Check for a new repo doc with no site page, and for a site page whose repo doc changed a lot since
    the page last changed (`git log --since`). List both, and don't rewrite them unasked.
 6. Open one PR for the fixes. Otherwise report "no breaches".
